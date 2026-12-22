@@ -7,7 +7,7 @@ using System.Text.RegularExpressions;
 using System.Diagnostics;
 
 class Classic : Form {
-    static readonly Color green=Color.FromArgb(43,240,147), field=Color.FromArgb(55,55,55);
+    static readonly Color green=Color.FromArgb(77,235,164), field=Color.FromArgb(25,28,33),tile=Color.FromArgb(52,57,65);
     static readonly string[] types={"Система","YouTube","Закрытие окна","Сообщение","Озвучка","Таймер","Матрица"};
     static readonly string[] actions={"Выключить","Перезагрузить","Сон"};
     static readonly string[] apps={"Блокнот","Paint"};
@@ -24,27 +24,36 @@ class Classic : Form {
         c.ForeColor=Color.WhiteSmoke;
         if(c is TextBox || c is ComboBox || c is NumericUpDown)c.BackColor=field;
         Button b=c as Button;
-        if(b!=null){b.FlatStyle=FlatStyle.Flat;b.FlatAppearance.BorderSize=0;b.BackColor=Color.FromArgb(66,66,66);b.Cursor=Cursors.Hand;}
+        if(c is TextBox)((TextBox)(Control)c).BorderStyle=BorderStyle.FixedSingle;
+        if(b!=null){b.FlatStyle=FlatStyle.Flat;b.FlatAppearance.BorderSize=0;b.BackColor=tile;b.Cursor=Cursors.Hand;}
         return c;
     }
     Panel Section(string text,int y,int height){
         Panel p=Put(this,new Panel(),"",22,y,790,height);
-        p.BackColor=Color.FromArgb(43,43,43);
-        Put(p,new Label(),text,15,10,380,24).ForeColor=green;return p;
+        p.BackColor=Color.FromArgb(36,40,46);
+        var title=Put(p,new Label(),text,16,10,380,24);
+        title.ForeColor=green;title.Font=new Font(Font,FontStyle.Bold);return p;
     }
     public Classic(){
-        Text="Pranker Ultra • BAT";Font=new Font("Segoe UI",10);BackColor=Color.FromArgb(30,30,30);
+        Text="Pranker Ultra • BAT";Font=new Font("Segoe UI",10);BackColor=Color.FromArgb(21,23,27);
         ClientSize=new Size(834,581);StartPosition=FormStartPosition.CenterScreen;
         AutoScroll=true;AutoScaleMode=AutoScaleMode.Dpi;AutoScaleDimensions=new SizeF(96,96);
         FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
-        Put(this,new Label(),"Pranker Ultra",22,13,390,42).Font=new Font("Segoe UI",21,FontStyle.Bold);
+        Put(this,new Label(),"Pranker",17,13,120,42).Font=new Font("Segoe UI",21,FontStyle.Bold);
+        var ultra=Put(this,new Label(),"Ultra",135,13,120,42);
+        ultra.Font=new Font("Segoe UI",21,FontStyle.Bold);ultra.ForeColor=green;
         Put(this,new Button(),"Визуальный редактор",618,17,194,34).Click+=(s,e)=>Ultra.Main();
         Panel p=Section("Тип пранка",69,83);
-        int x=14;
+        int x=16;
+        int[] widths={96,97,145,116,94,86,100};
         for(int i=0;i<types.Length;i++){
-            int n=i;var r=Put(p,new RadioButton(),types[i],x,38,100,29);
-            r.AutoSize=true;r.Checked=i==kind;x+=r.PreferredSize.Width+14;
-            r.CheckedChanged+=(s,e)=>{if(r.Checked){values[kind]=value.Text;kind=n;RefreshFields();}};
+            int n=i;var r=Put(p,new RadioButton(),types[i],x,36,widths[i],34);
+            r.Appearance=Appearance.Button;r.TextAlign=ContentAlignment.MiddleCenter;
+            r.FlatStyle=FlatStyle.Flat;r.FlatAppearance.BorderSize=0;r.Cursor=Cursors.Hand;
+            r.BackColor=tile;r.FlatAppearance.CheckedBackColor=Color.FromArgb(23,82,62);
+            r.Checked=i==kind;x+=widths[i]+4;
+            r.ForeColor=r.Checked?green:Color.WhiteSmoke;
+            r.CheckedChanged+=(s,e)=>{r.ForeColor=r.Checked?green:Color.WhiteSmoke;if(r.Checked){values[kind]=value.Text;kind=n;RefreshFields();}};
         }
         p=Section("Параметры",165,151);
         prompt=Put(p,new Label(),"",15,47,135,27);
@@ -53,10 +62,13 @@ class Classic : Form {
         Put(p,new Label(),"Задержка, сек",15,92,135,26);
         delay=Put(p,new NumericUpDown(),"",152,89,90,28);delay.Maximum=3600;delay.Value=5;
         foreach(int n in new[]{0,5,15,30,60}){
-            Put(p,new Button(),n+" с",254+Array.IndexOf(new[]{0,5,15,30,60},n)*60,87,53,30).Click+=(s,e)=>delay.Value=n;
+            var quick=Put(p,new Button(),n==0?"Сразу":n+" с",252+Array.IndexOf(new[]{0,5,15,30,60},n)*65,87,60,30);
+            quick.Click+=(s,e)=>delay.Value=n;
+            Action highlight=()=>{quick.ForeColor=delay.Value==n?green:Color.WhiteSmoke;quick.BackColor=delay.Value==n?Color.FromArgb(23,82,62):tile;};
+            delay.ValueChanged+=(s,e)=>highlight();highlight();
         }
         beep=Put(p,new CheckBox(),"Звуковой сигнал",591,89,180,28);
-        Put(p,new Label(),"Во время отсчёта нажми Q для отмены. Системные действия требуют подтверждения.",15,124,760,23).ForeColor=Color.Silver;
+        Put(p,new Label(),"Q отменяет отсчёт. Системные действия требуют подтверждения.",152,122,615,23).ForeColor=Color.Silver;
         p=Section("Сохранение",329,133);
         Put(p,new Label(),"Имя файла",15,45,130,25);
         file=Put(p,new TextBox(),"surprise.bat",152,42,615,28);
@@ -66,7 +78,7 @@ class Classic : Form {
             using(var d=new FolderBrowserDialog()){d.SelectedPath=folder.Text;if(d.ShowDialog()==DialogResult.OK)folder.Text=d.SelectedPath;}
         };
         Put(this,new Button(),"Посмотреть BAT",22,480,172,49).Click+=(s,e)=>Generate(true);
-        var make=Put(this,new Button(),"СОЗДАТЬ ПРАНК",206,480,606,49);
+        var make=Put(this,new Button(),"Создать пранк",206,480,606,49);
         make.BackColor=green;make.ForeColor=Color.Black;make.Font=new Font(Font,FontStyle.Bold);
         make.Click+=(s,e)=>Generate(false);
         status=Put(this,new Label(),"",22,541,790,34);status.AutoEllipsis=true;
